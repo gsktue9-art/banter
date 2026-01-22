@@ -1,0 +1,125 @@
+--[Drag Drive Simulator Master Script by AI]--
+
+-- GUI Setup
+local Library = Instance.new("ScreenGui")
+local Frame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local SpeedSlider = Instance.new("TextBox")
+local BoostToggle = Instance.new("TextButton")
+local AntiLagBtn = Instance.new("TextButton")
+local RpmLabel = Instance.new("TextLabel")
+local UICorner = Instance.new("UICorner")
+
+-- Properties
+Library.Name = "DragMasterPro"
+Library.Parent = game.CoreGui
+Library.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+Frame.Parent = Library
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.Position = UDim2.new(0.1, 0, 0.1, 0)
+Frame.Size = UDim2.new(0, 200, 0, 250)
+Frame.Active = true
+Frame.Draggable = true
+UICorner.Parent = Frame
+
+Title.Parent = Frame
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundTransparency = 1
+Title.Text = "Drag Drive Master"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 18
+
+SpeedSlider.Parent = Frame
+SpeedSlider.Position = UDim2.new(0.1, 0, 0.2, 0)
+SpeedSlider.Size = UDim2.new(0.8, 0, 0, 30)
+SpeedSlider.PlaceholderText = "Kecepatan (Default: 100)"
+SpeedSlider.Text = "100"
+SpeedSlider.Font = Enum.Font.SourceSans
+SpeedSlider.TextSize = 14
+
+BoostToggle.Parent = Frame
+BoostToggle.Position = UDim2.new(0.1, 0, 0.4, 0)
+BoostToggle.Size = UDim2.new(0.8, 0, 0, 30)
+BoostToggle.Text = "Boost: OFF"
+BoostToggle.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+BoostToggle.Font = Enum.Font.SourceSansBold
+BoostToggle.TextSize = 14
+
+AntiLagBtn.Parent = Frame
+AntiLagBtn.Position = UDim2.new(0.1, 0, 0.6, 0)
+AntiLagBtn.Size = UDim2.new(0.8, 0, 0, 30)
+AntiLagBtn.Text = "Anti Lag/Crash (Click)"
+AntiLagBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+AntiLagBtn.Font = Enum.Font.SourceSansBold
+AntiLagBtn.TextSize = 14
+
+RpmLabel.Parent = Frame
+RpmLabel.Position = UDim2.new(0.1, 0, 0.8, 0)
+RpmLabel.Size = UDim2.new(0.8, 0, 0, 30)
+RpmLabel.BackgroundTransparency = 1
+RpmLabel.Text = "RPM: 0"
+RpmLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+RpmLabel.Font = Enum.Font.SourceSansBold
+RpmLabel.TextSize = 20
+
+-- Logic
+local Player = game.Players.LocalPlayer
+local Character = Player.Character or Player.CharacterAdded:Wait()
+local SpeedEnabled = false
+local CurrentSpeed = 300
+
+-- Boost Function
+BoostToggle.MouseButton1Click:Connect(function()
+    SpeedEnabled = not SpeedEnabled
+    BoostToggle.Text = SpeedEnabled and "Boost: ON" or "Boost: OFF"
+    BoostToggle.BackgroundColor3 = SpeedEnabled and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(200, 0, 0)
+end)
+
+SpeedSlider.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        CurrentSpeed = tonumber(SpeedSlider.Text) or 300
+    end
+end)
+
+-- Core Speed & RPM Loop
+game:GetService("RunService").Heartbeat:Connect(function()
+    if SpeedEnabled then
+        local Seat = Character:FindFirstChildWhichIsA("Humanoid").SeatPart
+        if Seat and Seat:IsA("VehicleSeat") then
+            local Vehicle = Seat.Parent
+            -- Mencari PrimaryPart kendaraan
+            local CarPart = Vehicle:IsA("Model") and (Vehicle.PrimaryPart or Vehicle:FindFirstChildWhichIsA("BasePart"))
+            
+            if CarPart then
+                -- Anti-Crash: Mematikan Collision dengan objek kecil
+                CarPart.CanCollide = false
+                
+                -- Kecepatan (Speed Boost)
+                local Vel = CarPart.AssemblyLinearVelocity
+                CarPart.AssemblyLinearVelocity = CarPart.CFrame.LookVector * CurrentSpeed
+                
+                -- RPM Simulation (Based on Speed)
+                local VelocityMagnitude = CarPart.AssemblyLinearVelocity.Magnitude
+                local RPM = math.floor(VelocityMagnitude * 10) -- Simulasi RPM
+                RpmLabel.Text = "RPM: " .. tostring(RPM)
+            end
+        end
+    end
+end)
+
+-- Anti Lag/Crash Function
+AntiLagBtn.MouseButton1Click:Connect(function()
+    for _, obj in pairs(game.Workspace:GetDescendants()) do
+        if obj:IsA("ParticleEmitter") or obj:IsA("Smoke") or obj:IsA("Fire") then
+            obj.Enabled = false
+        end
+        -- Menghapus part kecil yang sering bikin crash (optional, aktifkan jika perlu)
+        -- if obj:IsA("BasePart") and obj.Size.X < 2 then obj.Transparency = 1; obj.CanCollide = false end
+    end
+    print("Anti-Lag Activated")
+    AntiLagBtn.Text = "Optimized!"
+end)
+
+print("Drag Drive Master Loaded")
